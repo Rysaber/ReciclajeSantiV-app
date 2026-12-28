@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Apuntador de reciclaje</title>
+<meta name="claude:search" content="Aplicación para iPhone que anota entradas de reciclaje con un teclado tipo calculadora. Calcula descuento y peso neto por material, guarda los registros y muestra un resumen que se descarga para Excel. Báscula, pesaje, recicladora.">
+<style>
+:root{--bg:#f2f4f1;--card:#fff;--fg:#17201a;--mute:#66726a;--acc:#1f7a46;--onacc:#fff;--line:#dde3dd;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#101411;--card:#1b211d;--fg:#eef3ef;--mute:#9aa79e;--acc:#4cc27e;--onacc:#06210f;--line:#2d362f;--bad:#ff8a80}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
+button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;min-width:0;-webkit-user-select:text;user-select:text}
+main{max-width:460px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(84px + env(safe-area-inset-bottom))}
+section[hidden],[hidden]{display:none!important}
+.g{display:grid;gap:6px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:6px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{border:0;font-size:13px}
+#aviso{background:var(--card);border:1px solid var(--bad);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px}
+h2{font-size:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<div id="aviso" role="status" hidden></div>
+
+<section id="v-anotar">
+<style>
+#mats button{padding:9px 4px;font-size:14px}
+.pant{background:var(--card);border-radius:16px;padding:8px 14px;margin:8px 0;text-align:right}
+#peso{font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#neto{font-size:15px}
+#keys button{font-size:24px;padding:9px}
+#guardar{width:100%;margin-top:8px;padding:15px;font-size:19px}
+#campos button{font-size:14px}
+</style>
+<div id="mats" class="g g3"></div>
+<div id="nuevo" class="g" style="grid-template-columns:2fr 1fr auto;margin-top:6px" hidden><input id="nm2" placeholder="Nuevo material" maxlength="30"><input id="np2" placeholder="% desc." inputmode="decimal"><button id="add2" class="on">OK</button></div>
+<div id="msg2" class="mute" role="status"></div>
+<div class="pant"><div class="mute" id="etq">Peso bruto (kg)</div><div id="peso">0</div><div id="neto" class="mute"></div></div>
+<div class="g g3" id="desc">
+<button data-d="auto" class="on">Automático (%)</button><button data-d="manual">Restar kilos</button><button data-d="no">Sin descuento</button>
+</div>
+<div id="bloqueTaras" hidden>
+<div id="taras"></div>
+<button id="otraTara" style="width:100%;margin-top:6px;border-style:dashed;font-size:14px">+ Añadir peso fijo</button>
+<div id="formTara" class="g" style="grid-template-columns:2fr 1fr auto;margin-top:6px" hidden><input id="tn" placeholder="Nombre (ej. estiba)" maxlength="30"><input id="tk" placeholder="kg" inputmode="decimal"><button id="tok" class="on">OK</button></div>
+<button id="tborra" style="width:100%;margin-top:6px;font-size:14px" hidden>Borrar este peso fijo</button>
+<div id="tmsg" class="mute" role="status"></div>
+</div>
+<div class="g" id="campos" style="grid-template-columns:1fr 1fr;margin-top:6px" hidden>
+<button data-c="bruto" class="on">Escribir peso</button><button data-c="manual">Otros kilos a restar</button>
+</div>
+<input id="prov" placeholder="Proveedor (opcional)" maxlength="60" style="margin:6px 0">
+<div class="g g3" id="keys"></div>
+<button id="guardar" class="on">Guardar</button>
+</section>
+
+<section id="v-registros" hidden>
+<h2>Registros</h2>
+<div id="lista"></div>
+</section>
+
+<section id="v-resumen" hidden>
+<h2>Resumen</h2>
+<div class="g g4" id="rango"><button data-r="1" class="on">Hoy</button><button data-r="7">7 días</button><button data-r="30">30 días</button><button data-r="0">Todo</button></div>
+<div id="tot"></div>
+<button id="bajar" class="on" style="width:100%;margin-top:12px" hidden>Descargar para Excel</button>
+<button id="copiar" style="width:100%;margin-top:8px">Copiar resumen</button>
+<div id="msg" class="mute"></div>
+</section>
+
+<section id="v-ajustes" hidden>
+<h2>Materiales y descuentos</h2>
+<p class="mute">Escribe el % de descuento de cada material (empiezan en 0). La estrella ★ lo muestra en la pantalla principal.</p>
+<div id="aj"></div>
+<div class="g" style="grid-template-columns:2fr 1fr auto;margin-top:12px"><input id="nm" placeholder="Nuevo material" maxlength="30"><input id="np" placeholder="%" inputmode="decimal"><button id="add">Añadir</button></div>
+<div id="ajmsg" class="mute"></div>
+</section>
+</main>
+
+<nav id="nav"><button data-v="anotar" class="on">Anotar</button><button data-v="registros">Registros</button><button data-v="resumen">Resumen</button><button data-v="ajustes">Ajustes</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const fmt=n=>(+n||0).toLocaleString('es-CO',{maximumFractionDigits:2});
+const num=s=>parseFloat(String(s).replace(',','.'))||0;
+const r2=n=>Math.round(n*100)/100;
+let mats=[{"n":"PET transparente","p":0,"b":1},{"n":"PET colores","p":0,"b":1},{"n":"Soplado","p":0,"b":1},{"n":"Pasta","p":0,"b":1},{"n":"Rimax","p":0,"b":1},{"n":"Cuñetes","p":0,"b":1},{"n":"Plástico colores","p":0,"b":1},{"n":"Plástico transparente","p":0,"b":1},{"n":"Canastilla","p":0,"b":0},{"n":"PVC lámina","p":0,"b":0},{"n":"PVC tubo","p":0,"b":0},{"n":"PS negro","p":0,"b":0},{"n":"PS beige","p":0,"b":0},{"n":"ABS","p":0,"b":0},{"n":"Panam","p":0,"b":0},{"n":"Manguera","p":0,"b":0},{"n":"Poliduro","p":0,"b":0},{"n":"Solo aceite","p":0,"b":0},{"n":"Cartón","p":0,"b":0},{"n":"Vidrio","p":0,"b":0}],todos=false,taras=[{n:'Tula',k:2},{n:'Cargador',k:0}],cant={},editando=null;
+let regs=[],db=null,listo=false,mat=null,modo='auto',campo='bruto',val={bruto:'',manual:''},rango=1,dl=null,ocupado=false,borrar=null;
+
+function aviso(t){$('aviso').textContent=t||'';$('aviso').hidden=!t}
+const guardaLocal=()=>{try{localStorage.setItem('rec',JSON.stringify({regs,mats,taras}))}catch(e){}};
+
+function calc(){
+  const b=num(val.bruto),p=(mats.find(m=>m.n===mat)||{}).p||0;
+  const d=modo==='no'?0:modo==='manual'?Math.min(r2(num(val.manual)+taras.reduce((t,x)=>t+x.k*(cant[x.n]||0),0)),b):r2(b*p/100);
+  const det=modo!=='manual'?'':taras.filter(x=>cant[x.n]).map(x=>cant[x.n]+'×'+x.n+' ('+fmt(x.k)+' kg)').concat(num(val.manual)?['otros '+fmt(num(val.manual))+' kg']:[]).join(', ');
+  return{b,d,neto:r2(b-d),p,det};
+}
+function pinta(){
+  const c=calc();
+  $('etq').textContent=campo==='bruto'?'Peso bruto (kg)':'Descuento (kg)';
+  $('peso').textContent=val[campo]||'0';
+  $('neto').textContent=(campo==='manual'?'Bruto '+fmt(c.b)+' · ':'')+'Descuento '+fmt(c.d)+' kg'+(modo==='auto'&&mat?' ('+fmt(c.p)+'%)':'')+' · Neto '+fmt(c.neto)+' kg';
+  [...$('mats').children].forEach(x=>x.classList.toggle('on',x.textContent===mat));
+  [...$('desc').children].forEach(x=>x.classList.toggle('on',x.dataset.d===modo));
+  [...$('campos').children].forEach(x=>x.classList.toggle('on',x.dataset.c===campo));
+  $('campos').hidden=$('bloqueTaras').hidden=modo!=='manual';
+  $('guardar').disabled=ocupado||!listo;
+  $('guardar').textContent=!listo?'Cargando…':ocupado?'Guardando…':'Guardar';
+}
+function pintaMats(){
+  $('mats').replaceChildren(...mats.filter(m=>todos||m.b||m.n===mat).map(m=>{const b=el('button',m.n);b.onclick=()=>{mat=m.n;pinta()};return b}));
+  const mas=el('button','+ Añadir');mas.style.borderStyle='dashed';mas.onclick=()=>{$('nuevo').hidden=!$('nuevo').hidden;$('msg2').textContent='';if(!$('nuevo').hidden)$('nm2').focus()};$('mats').append(mas);
+  if(mats.some(m=>!m.b)){const v=el('button',todos?'Ver menos':'Ver más ▾');v.onclick=()=>{todos=!todos;pintaMats()};$('mats').append(v)}
+  $('aj').replaceChildren(...mats.map((m,i)=>{
+    const f=el('div',null,'row'),inp=el('input'),q=el('button','Quitar');
+    inp.value=String(m.p).replace('.',',');inp.inputMode='decimal';inp.style.width='80px';inp.setAttribute('aria-label','Descuento de '+m.n+' en %');
+    inp.onchange=()=>cambia(mats.map((x,j)=>j===i?{...x,p:Math.min(100,Math.max(0,num(inp.value)))}:x));
+    q.onclick=()=>{if(q.textContent==='Quitar'){q.textContent='¿Seguro?';return}cambia(mats.filter((_,j)=>j!==i))};
+    const n=el('span',m.n);n.style.flex='1';
+    const st=el('button',m.b?'★':'☆');st.setAttribute('aria-label',(m.b?'Quitar de':'Poner en')+' la pantalla principal: '+m.n);
+    st.onclick=async()=>{todos=false;if(mat===m.n)mat=null;const pon=!m.b;if(await cambia(mats.map((x,j)=>j===i?{...x,b:pon?1:0}:x)))$('ajmsg').textContent=m.n+(pon?' ahora sale':' ya no sale')+' en la pantalla principal.'};f.append(st,n,inp,el('span','%'),q);return f}));
+  if(!mats.some(m=>m.n===mat))mat=null;
+  pinta();
+}
+async function cambia(nueva){
+  const antes=mats;mats=nueva;pintaMats();$('ajmsg').textContent='';
+  try{if(db)await db.doc('config/materiales').set({lista:mats});else guardaLocal();$('ajmsg').textContent='Guardado.';return true}
+  catch(e){mats=antes;pintaMats();$('ajmsg').textContent='No se pudo guardar. Solo el dueño o un editor puede cambiar materiales.';return false}
+}
+
+function abreTara(i){
+  editando=i;const t=i==null?null:taras[i];
+  $('tn').value=t?t.n:'';$('tk').value=t&&t.k?String(t.k).replace('.',','):'';
+  $('formTara').hidden=false;$('tborra').hidden=i==null;$('tborra').textContent='Borrar este peso fijo';$('tmsg').textContent='';
+  (t?$('tk'):$('tn')).focus();
+}
+const cierraTara=()=>{$('formTara').hidden=$('tborra').hidden=true;editando=null};
+function pintaTaras(){
+  $('taras').replaceChildren(...taras.map((t,i)=>{
+    const f=el('div',null,'row'),n=el('button',t.n+' · '+(t.k?fmt(t.k)+' kg':'poner peso')+' ✎'),menos=el('button','−'),c=el('b',String(cant[t.n]||0)),mas=el('button','+');
+    n.style.cssText='flex:1;text-align:left;border:0;padding:6px 0';
+    menos.style.cssText=mas.style.cssText='min-width:48px;font-size:22px;padding:4px';
+    menos.setAttribute('aria-label','Quitar '+t.n);mas.setAttribute('aria-label','Sumar '+t.n);
+    n.onclick=()=>abreTara(i);
+    menos.onclick=()=>{cant[t.n]=Math.max(0,(cant[t.n]||0)-1);pintaTaras()};
+    mas.onclick=()=>{if(!t.k)return abreTara(i);cant[t.n]=(cant[t.n]||0)+1;pintaTaras()};
+    f.append(n,menos,c,mas);return f}));
+  pinta();
+}
+async function cambiaTaras(nueva){
+  if(!listo){$('tmsg').textContent='Espera a que carguen los datos.';return false}
+  const antes=taras;taras=nueva;pintaTaras();
+  try{if(db)await db.doc('config/taras').set({lista:taras});else guardaLocal();return true}
+  catch(e){taras=antes;pintaTaras();$('tmsg').textContent='No se pudo guardar. Solo el dueño o un editor puede.';return false}
+}
+$('otraTara').onclick=()=>abreTara(null);
+$('tok').onclick=async()=>{
+  const n=$('tn').value.trim(),k=r2(num($('tk').value)),i=editando;
+  if(!n||!(k>0)){$('tmsg').textContent='Escribe el nombre y cuántos kilos pesa.';return}
+  if(taras.some((x,j)=>j!==i&&x.n.toLowerCase()===n.toLowerCase())){$('tmsg').textContent='Ese nombre ya existe.';return}
+  if(i!=null)delete cant[taras[i].n];
+  if(await cambiaTaras(i==null?[...taras,{n,k}]:taras.map((x,j)=>j===i?{n,k}:x))){cierraTara();$('tmsg').textContent=n+' quedó guardado con '+fmt(k)+' kg.'}
+};
+$('tborra').onclick=async()=>{
+  if($('tborra').textContent!=='¿Seguro? Tocar otra vez'){$('tborra').textContent='¿Seguro? Tocar otra vez';return}
+  const i=editando;delete cant[taras[i].n];if(await cambiaTaras(taras.filter((_,j)=>j!==i)))cierraTara();
+};
+
+const desde=()=>{if(!rango)return 0;const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-rango+1);return d.getTime()};
+const fecha=t=>new Date(t).toLocaleString('es-CO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function totales(){
+  const o={};regs.filter(r=>r.ts>=desde()).forEach(r=>{const t=o[r.mat]||(o[r.mat]={c:0,b:0,d:0,n:0});t.c++;t.b+=r.bruto;t.d+=r.desc;t.n+=r.neto});return o;
+}
+function pintaDatos(){
+  $('lista').replaceChildren(...(regs.length?regs.slice(0,200).map(r=>{
+    const f=el('div',null,'row'),i=el('div'),q=el('button',borrar===r.id?'¿Borrar?':'✕');
+    i.append(el('b',r.mat+' · '+fmt(r.neto)+' kg'),el('div',fecha(r.ts)+' · bruto '+fmt(r.bruto)+' · desc. '+fmt(r.desc)+(r.det?' · '+r.det:'')+(r.prov?' · '+r.prov:''),'mute'));
+    q.setAttribute('aria-label','Borrar registro');
+    q.onclick=async()=>{if(borrar!==r.id){borrar=r.id;pintaDatos();return}borrar=null;
+      try{if(db)await db.doc('entradas/'+r.id).delete();else{regs=regs.filter(x=>x.id!==r.id);guardaLocal();pintaDatos()}}catch(e){aviso('No se pudo borrar. Revisa tu permiso o la conexión.')}};
+    f.append(i,q);return f}):[el('p','Todavía no hay registros.','mute')]));
+  const t=totales(),ks=Object.keys(t);
+  const filas=ks.map(k=>{const f=el('div',null,'row'),i=el('div');i.append(el('b',k),el('div',t[k].c+' entradas · bruto '+fmt(t[k].b)+' · desc. '+fmt(t[k].d),'mute'));f.append(i,el('b',fmt(t[k].n)+' kg'));return f});
+  if(ks.length){const f=el('div',null,'row');f.append(el('b','TOTAL NETO'),el('b',fmt(ks.reduce((s,k)=>s+t[k].n,0))+' kg'));filas.push(f)}
+  else filas.push(el('p','No hay entradas en este periodo.','mute'));
+  if(regs.length>=1000)filas.push(el('p','Solo se incluyen los 1.000 registros más recientes.','mute'));
+  $('tot').replaceChildren(...filas);
+}
+
+$('keys').append(...['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>{const b=el('button',k);b.onclick=()=>{
+  let v=val[campo];
+  if(k==='⌫')v=v.slice(0,-1);
+  else if(k===','){if(!v.includes(','))v=(v||'0')+','}
+  else if(v.replace(',','').length<7&&!/,\d\d$/.test(v))v=v==='0'?k:v+k;
+  val[campo]=v;pinta()};return b}));
+$('desc').onclick=e=>{const d=e.target.dataset.d;if(!d)return;modo=d;campo='bruto';pinta()};
+$('campos').onclick=e=>{const c=e.target.dataset.c;if(c){campo=c;pinta()}};
+$('guardar').onclick=async()=>{
+  const c=calc();
+  if(!mat)return aviso('Elige un material.');
+  if(!c.b)return aviso('Escribe el peso.');
+  if(c.neto<=0)return aviso('Lo que vas a restar es igual o mayor que el peso. Revisa.');
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const r={ts:Date.now(),mat,bruto:c.b,desc:c.d,neto:c.neto,modo,det:c.det,prov:$('prov').value.trim()};
+  ocupado=true;aviso('');pinta();
+  let lento=setTimeout(()=>aviso('Sin respuesta todavía. Revisa la conexión y no cierres la página.'),10000);
+  try{
+    if(db)await db.doc('entradas/'+id).set(r);else{regs.unshift({id,...r});guardaLocal();pintaDatos()}
+    val={bruto:'',manual:''};cant={};mat=null;campo='bruto';$('prov').value='';
+    aviso('');$('neto').textContent='';
+    ocupado=false;pintaTaras();$('neto').textContent='✓ Guardado: '+r.mat+' '+fmt(r.neto)+' kg';
+  }catch(e){ocupado=false;pinta();aviso('No se guardó. Revisa la conexión y que tengas permiso para anotar.')}
+  clearTimeout(lento);
+};
+$('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;borrar=null;todos=false;pintaMats();
+  [...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  ['anotar','registros','resumen','ajustes'].forEach(n=>$('v-'+n).hidden=n!==v);aviso('');pintaDatos();scrollTo(0,0)};
+$('rango').onclick=e=>{const r=e.target.dataset.r;if(r==null)return;rango=+r;[...$('rango').children].forEach(b=>b.classList.toggle('on',b===e.target));$('msg').textContent='';pintaDatos()};
+async function anade(campoN,campoP,msg){
+  const n=$(campoN).value.trim();
+  if(!listo){$(msg).textContent='Espera a que carguen los datos.';return false}
+  if(!n||mats.some(m=>m.n.toLowerCase()===n.toLowerCase())){$(msg).textContent='Escribe un nombre que no exista.';return false}
+  if(!await cambia([...mats,{n,b:1,p:Math.min(100,Math.max(0,num($(campoP).value)))}])){$(msg).textContent='No se pudo añadir. Solo el dueño o un editor puede.';return false}
+  $(campoN).value=$(campoP).value='';$(msg).textContent='';return n;
+}
+$('add').onclick=()=>anade('nm','np','ajmsg');
+$('add2').onclick=async()=>{const n=await anade('nm2','np2','msg2');if(n){mat=n;$('nuevo').hidden=true;pinta()}};
+$('copiar').onclick=async()=>{const t=totales();const s=Object.keys(t).map(k=>k+': '+fmt(t[k].n)+' kg netos ('+t[k].c+' entradas)').join('\n');
+  try{await navigator.clipboard.writeText(s||'Sin entradas');$('msg').textContent='Copiado. Pégalo en WhatsApp o en un correo.'}catch(e){$('msg').textContent='No se pudo copiar.'}};
+$('bajar').onclick=async()=>{
+  const q=v=>{let s=String(v);if(typeof v==='number')s=s.replace('.',',');else if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+  const f=[['Fecha','Hora','Material','Peso bruto (kg)','Descuento (kg)','Peso neto (kg)','Proveedor','Detalle del descuento']];
+  regs.filter(r=>r.ts>=desde()).forEach(r=>{const d=new Date(r.ts);f.push([d.toLocaleDateString('es-CO'),d.toLocaleTimeString('es-CO',{hour12:false}),r.mat,r.bruto,r.desc,r.neto,r.prov||'',r.det||''])});
+  try{await dl.save({filename:'reciclaje.csv',data:'\ufeff'+f.map(x=>x.map(q).join(';')).join('\r\n')});$('msg').textContent=''}catch(e){$('msg').textContent='No se descargó el archivo.'}
+};
+
+pintaMats();pintaTaras();pintaDatos();
+(async()=>{
+  const use=n=>window.claude&&claude.use?claude.use(n):Promise.resolve(null);
+  use('downloads').then(d=>{
+    if(!d&&!window.claude)d={save:async({filename,data})=>{const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;document.body.append(a);a.click();a.remove()}};
+    dl=d;$('bajar').hidden=!d});
+  db=await use('db');
+  if(!db){
+    try{const s=JSON.parse(localStorage.getItem('rec'));if(s){regs=s.regs||[];mats=s.mats||mats;taras=s.taras||taras}}catch(e){}
+    listo=true;aviso('Modo sin conexión compartida: los registros quedan solo en este teléfono.');pintaMats();pintaTaras();pintaDatos();return;
+  }
+  const t=setTimeout(()=>aviso('No se han podido cargar los datos. Revisa la conexión.'),10000);
+  db.collection('entradas').orderBy('ts','desc').limit(1000).onSnapshot(s=>{
+    regs=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata.fromCache){clearTimeout(t);if(!listo){listo=true;aviso('');pinta()}}
+    pintaDatos()},()=>{clearTimeout(t);aviso('No se pudieron cargar los registros.')});
+  db.doc('config/taras').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().lista)){taras=s.data().lista;pintaTaras()}},()=>{});
+  db.doc('config/materiales').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().lista)){mats=s.data().lista;pintaMats()}},()=>{});
+})();
+</script>
+</body>
+</html>
