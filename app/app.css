@@ -1,0 +1,50 @@
+:root{color-scheme:light dark;--bg:#f2f4f1;--card:#fff;--fg:#17201a;--mute:#4d6054;--acc:#1f7548;--on:#fff;--line:#cbd5cd;--warn:#8a3a11}
+@media(prefers-color-scheme:dark){:root{--bg:#101411;--card:#1b211d;--fg:#eef3ef;--mute:#aac0b2;--acc:#71d993;--on:#102519;--line:#445448;--warn:#ffbc93}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+header,main{max-width:740px;margin:auto;padding:1rem}
+header,.heading,.row,.actions,.result{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.6rem}
+.brand strong{font-size:1.2rem}
+.brand strong span{color:var(--acc)}
+.brand-logo{display:block;width:3rem;height:auto;border-radius:50%}
+header:has(#account[hidden]) .brand{margin-inline:auto;flex-direction:column}
+header:has(#account[hidden]) .brand-logo{width:clamp(7rem,30vw,9rem)}
+main{padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
+h1{font-size:1.7rem;line-height:1.15;margin:.65rem 0 1rem}h2{font-size:1.2rem;margin:.8rem 0 .45rem}
+h1,h2,p,.row{overflow-wrap:anywhere}
+small,label,summary{display:block}small,#account{color:var(--mute)}
+label{font-weight:550;min-width:0}input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:.65rem;padding:.6rem .8rem;min-height:44px}
+input,select,textarea{width:100%;margin-top:.2rem}
+input[type=checkbox]{width:1.2rem;min-height:1.2rem;vertical-align:middle;margin-right:.45rem}
+button,summary{cursor:pointer}.primary,nav [aria-current=page]{background:var(--acc);color:var(--on);font-weight:650}
+button:disabled{opacity:.55;cursor:wait}
+.stack{display:grid;gap:.8rem}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+details{border-block-start:1px solid var(--line);padding:.4rem 0;margin:.7rem 0}
+summary{display:list-item;font-weight:620;padding:.65rem .1rem;min-height:44px}
+.row{padding:.65rem 0;border-bottom:1px solid var(--line)}.row>div{min-width:0}
+.result{background:var(--card);padding:.8rem 1rem;border-radius:.7rem}.result strong,.weight{font-size:1.65rem;font-variant-numeric:tabular-nums}.result small{flex-basis:100%}
+#login{max-width:24rem;margin:2rem auto}#finish{margin-top:1rem}#message,#formMessage,#pending{color:var(--warn);padding:.6rem .8rem;background:var(--card);border-left:3px solid var(--warn)}
+nav{position:fixed;bottom:0;inset-inline:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:.4rem max(.3rem,calc((100% - 740px)/2)) calc(.4rem + env(safe-area-inset-bottom))}
+nav button{border:0;font-size:.95rem}
+dialog{border:1px solid var(--line);border-radius:1rem;background:var(--bg);color:var(--fg);width:min(94%,28rem);max-height:90dvh}dialog::backdrop{background:#12201688}
+@media(max-width:420px){main,header{padding-inline:.75rem}.heading h1{font-size:1.45rem}.actions button{flex:auto}}
+
+#startTrip fieldset{margin:0;padding:0;border:0;min-width:0}
+#startTrip legend{padding:0;margin-bottom:.2rem;font-weight:550}
+#compra[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:bold}
+#venta[aria-pressed=true]{background:#ffd093;color:#33200b;font-weight:bold}
+#suggestions{max-height:14rem;overflow:auto;background:var(--card)}
+#suggestions button{display:block;width:100%;text-align:left;overflow-wrap:anywhere}
+#siteError{margin:0;color:var(--warn)}
+
+.tabs{display:flex;gap:.3rem;overflow:auto}.tabs button{white-space:nowrap}.tabs [aria-pressed=true]{background:var(--acc);color:var(--on)}
+.compact{max-height:19rem;overflow:auto}.compact table{border-collapse:collapse;width:100%;font-size:.9rem}
+.compact th,.compact td{text-align:right;padding:.25rem;border-bottom:1px solid var(--line)}
+.compact th{position:sticky;top:0;background:var(--card)}.compact td:nth-child(2){text-align:left;overflow-wrap:anywhere}
+.compact details,.compact summary{margin:0;padding:0;border:0}.compact summary{min-height:2.75rem;align-content:center}
+.stack>*{min-width:0}
+
+header:has(#account[hidden]) .brand strong{display:none}

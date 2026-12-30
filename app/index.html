@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santi V · Viajes</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img class="brand-logo" src="assets/logo-santi-v.webp" width="384" height="384" alt="Planta de procesamiento de polímeros Santi V.">
+    <strong>Santi V</strong>
+  </div>
+  <div id="account" hidden><span id="accountName"></span> <button id="signOut">Salir</button></div>
+</header>
+<main>
+<p id="message" role="status" hidden></p>
+<form id="login" class="stack"><h1>Planta de Procesamiento de Polímeros Santi V</h1>
+<label>Correo<input id="email" type="email" autocomplete="username" required></label>
+<label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+<button class="primary">Ingresar</button></form>
+<div id="workspace" hidden>
+<section id="anotar">
+<div id="pending" hidden><p id="pendingText"></p><button id="retry">Reintentar envío</button></div>
+<div id="setup"><h1>Iniciar viaje</h1>
+<div id="openTrips"></div>
+<form id="startTrip" class="stack">
+<div><label>Cliente<input id="lookup" type="search" autocomplete="off" placeholder="Nombre o documento" required></label>
+<div id="suggestions" aria-label="Coincidencias de clientes" role="group" hidden></div></div>
+<button type="button" id="quickClient">+ Crear cliente</button>
+<fieldset><legend>Operación</legend><div class="pair">
+<button type="button" id="compra" aria-pressed="true">Compra</button>
+<button type="button" id="venta" aria-pressed="false">Venta</button></div></fieldset>
+<p id="siteError" role="alert" hidden></p>
+<label>Trabajador responsable<select id="worker" required></select></label>
+<button class="primary">Iniciar viaje</button></form></div>
+<div id="activeTrip" hidden><div class="heading"><div><small id="tripContext"></small><h1 id="activeClient"></h1></div><button id="switchTrip">Cambiar viaje</button></div>
+<form id="weightForm" class="stack">
+<label>Material<select id="material" required></select></label>
+<label>Peso bruto (kg)<input id="gross" class="weight" inputmode="decimal" autocomplete="off" placeholder="0,00" required></label>
+<label id="fixedWrap">Peso fijo<select id="fixed"></select></label>
+<label><input type="checkbox" id="bags"> Descontar tulas <small id="bagRate"></small></label>
+<div id="counter" hidden><button type="button" id="minus" aria-label="Restar tula">−</button> <output id="count">1</output> <button type="button" id="plus" aria-label="Añadir tula">+</button></div>
+<details id="discounts"><summary>Otros descuentos</summary><label>Otros kilos<input id="otherKg" inputmode="decimal" value="0"></label>
+<label><input type="checkbox" id="percent"> Aplicar porcentaje del material</label></details>
+<small id="totalDiscount"></small>
+<div class="result"><span>Peso neto</span><strong id="net">0 kg</strong><small id="estimate"></small></div>
+<button class="primary" id="saveWeight">Añadir pesaje</button></form>
+<div id="workingRows"></div><button id="finish">Finalizar viaje</button></div>
+</section>
+<section id="viajes" hidden><div id="generalTrips"><h1>Viajes</h1>
+<label>Estado<select id="tripFilter"><option value="">Todos</option><option>abierto</option><option>finalizado</option></select></label>
+<div id="tripList"></div>
+<details><summary>Registros y resumen</summary><div class="pair">
+<label>Período<select id="period"><option value="1">Hoy</option><option value="7">7 días</option><option value="30">30 días</option><option value="0">Todo</option></select></label>
+<label>Material<select id="reportMaterial"></select></label></div>
+<label>Origen<select id="origin"><option value="">Todos los pesajes</option><option value="legacy">Anteriores sin viaje</option></select></label>
+<div id="report"></div><div class="actions"><button id="export">Descargar CSV</button><button id="copy">Copiar resumen</button></div><div id="reportRows"></div></details>
+</div><div id="tripDetail"></div></section>
+<section id="clientes" hidden><div id="clientListView"><div class="heading"><h1>Clientes</h1><button id="newClient">+ Crear cliente</button></div>
+<label>Buscar clientes<input id="clientSearch" type="search" placeholder="Nombre o documento"></label><div id="clientsList"></div></div><div id="clientHistory" hidden><button id="backClients">Volver a clientes</button><h1 id="historyName"></h1><div class="pair"><label>Desde<input type="date" id="fromDate"></label><label>Hasta<input type="date" id="toDate"></label></div><div class="pair"><label>Operación<select id="histOp"><option value="">Todas</option><option>compra</option><option>venta</option></select></label><label>Material<select id="histMat"></select></label></div><div id="history"></div></div></section>
+<section id="ajustes" hidden><h1>Ajustes</h1>
+<details open><summary>Materiales, descuentos y precios</summary><button id="newMaterial">+ Añadir material</button><div id="materialList"></div></details>
+<details><summary>Pesos fijos</summary><button id="bagSettings">Peso por tula</button> <button id="newTare">+ Añadir peso fijo</button><div id="tareList"></div></details>
+<details id="users" hidden><summary>Usuarios y permisos</summary><div id="userList"></div></details>
+</section></div>
+</main>
+<nav id="nav" aria-label="Principal" hidden><button data-view="anotar">Anotar</button><button data-view="viajes">Viajes</button><button data-view="clientes">Clientes</button><button data-view="ajustes">Ajustes</button></nav>
+<dialog id="editor"><form id="editForm" class="stack"><h2 id="editTitle"></h2><div id="fields" class="stack"></div><p id="formMessage" role="status" hidden></p><div class="actions"><button type="button" id="cancel">Cancelar</button><button class="primary">Guardar</button></div></form></dialog>
+<script src="cloud-config.js"></script><script src="cloud.js"></script><script src="viajes.js"></script>
+</body></html>
